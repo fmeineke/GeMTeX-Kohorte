@@ -112,6 +112,39 @@ make json BASE_URL="https://dein-fhir-server/fhir/R4"
 - Dokumentart (KDL / XDS)
 - Verknüpfungs-Check (Broken-Reference-Check) und Profil-Check (lightweight)
 
+### Optional: Authentifizierung und TLS-Zertifikate
+
+Falls der FHIR-Server eine Authentifizierung oder ein eigenes
+CA-Zertifikat benötigt, kann eine Konfigurationsdatei über den
+optionalen Parameter `--env-file` übergeben werden.
+
+```bash
+# Konfigurationsdatei aus Vorlage erstellen
+cp env_template .env
+```
+
+In der `.env` können folgende Parameter konfiguriert werden:
+
+| Variable | Beschreibung |
+|---|---|
+| `FHIR_USERNAME` | Benutzername für Basic Authentication |
+| `FHIR_PASSWORD` | Passwort für Basic Authentication |
+| `FHIR_BEARER_TOKEN` | Bearer Token zur Authentifizierung |
+| `REQUESTS_CA_BUNDLE` | Pfad zur CA-Zertifikatsdatei |
+
+Alle Parameter sind optional. Sind sowohl ein Bearer Token als auch
+Benutzername und Passwort angegeben, hat der Bearer Token Vorrang.
+
+```bash
+python3 python/analyse.py "https://dein-fhir-server/fhir/R4" --env-file .env
+```
+
+Die Konfiguration wird nur für die Dauer der Python-Ausführung
+in die Prozessumgebung geladen.
+
+**Wichtig:** Die `.env` kann sensible Zugangsdaten enthalten
+und darf nicht in Git eingecheckt werden.
+
 ---
 
 ## Ausgabe
