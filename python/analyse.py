@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional
 import fhir_client
 import konzepte
 import statistik
+import argparse
 
 DEFAULT_BASE = "https://hapi.fhir.org/baseR4"
 AUSGABE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ausgabe")
@@ -92,12 +93,48 @@ def _check_edge(resolver: Resolver, kante: str, referenz: Any, expected: str) ->
         "status": status,
     })
 
+# ---------------------------------------------------------------------------
+# helper
+# ---------------------------------------------------------------------------
+def load_env_file(path: str) -> None:
+    with open(path, encoding="utf-8") as file:
+        for line in file:
+            line = line.strip()
 
+            if not line or line.startswith("#"):
+                continue
+
+            key, value = line.split("=", 1)
+            os.environ[key.strip()] = value.strip().strip("\"'")
+            
 # ---------------------------------------------------------------------------
 # Hauptablauf
 # ---------------------------------------------------------------------------
 def main() -> int:
-    base = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_BASE
+    parser = argparse.ArgumentParser(
+        description="FHIR resource retrieval and processing"
+    )
+
+    parser.add_argument(
+        "base",
+        nargs="?",
+        default=DEFAULT_BASE,
+        help="FHIR server base URL"
+    )
+
+    parser.add_argument(
+        "--env-file",
+        type=str,
+        default=None,
+        help="Path to the environment configuration file"
+    )
+
+    args = parser.parse_args()
+
+    base = args.base
+
+    if args.env_file:
+        load_env_file(args.env_file)
     resolver = Resolver(base)
 
     print(f"Hiermit werden Daten von {base} geladen …\n")

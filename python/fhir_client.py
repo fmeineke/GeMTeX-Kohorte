@@ -16,6 +16,7 @@ import sys
 from typing import Any, Dict, List, Optional, Tuple
 
 import requests
+import os
 
 TIMEOUT = 60  # Sekunden pro Request (Demo-HAPI kann langsam sein)
 HEADERS = {"Accept": "application/fhir+json"}
@@ -27,8 +28,29 @@ def _err(msg: str) -> None:
 
 def _fetch(url: str) -> Tuple[Optional[int], Optional[Dict[str, Any]]]:
     """GET und JSON-Parsing; Fehlertolerante Rückgabe (status, data)."""
+    # das ist nur ein workaround besser wäre es eigentlich ein fhir client KLassenobjekt einmalig zu instanziieren, welches auth Daten von main erhält
+    
+    username = os.getenv("FHIR_USERNAME")
+    password = os.getenv("FHIR_PASSWORD")
+    bearer_token = os.getenv("FHIR_BEARER_TOKEN")
+    ca_bundle = os.getenv("REQUESTS_CA_BUNDLE", "/etc/ssl/certs/ca-certificates.crt")
+
+    headers = HEADERS.copy()
+    auth = None
+
+    if bearer_token:
+        headers["Authorization"] = f"Bearer {bearer_token}"
+    elif username and password:
+        auth = (username, password)
+
     try:
-        resp = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+        resp = requests.get(
+            url,
+            headers=headers,
+            timeout=TIMEOUT,
+            verify=ca_bundle,
+            auth=auth
+        )
     except requests.exceptions.RequestException as e:
         _err(f"Netzwerkfehler bei {url}: {e}")
         return None, None
