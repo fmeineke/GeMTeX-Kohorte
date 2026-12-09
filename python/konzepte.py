@@ -224,6 +224,18 @@ def profil_check_documentreference(doc: Dict[str, Any]) -> Dict[str, bool]:
             type_codings.extend(code_extrahieren_alle(t))
     type_ok = len(type_codings) > 0
 
+    # category: mind. ein category.coding vorhanden
+    category_codings = []
+    raw_cats = doc.get("category")
+    if raw_cats is None:
+        raw_cats = []
+    elif not isinstance(raw_cats, list):
+        raw_cats = [raw_cats]
+    for c in raw_cats:
+        if isinstance(c, dict):
+            category_codings.extend(code_extrahieren_alle(c))
+    category_ok = len(category_codings) > 0
+
     subject_ok = isinstance(doc.get("subject"), dict) and bool(doc.get("subject", {}).get("reference"))
 
     # content mit attachment
@@ -242,6 +254,7 @@ def profil_check_documentreference(doc: Dict[str, Any]) -> Dict[str, bool]:
         "profil": profil_ok,
         "status": status_ok,
         "type": type_ok,
+        "category": category_ok,
         "subject": subject_ok,
         "content": content_ok,
         "context_encounter": encounter_ok,

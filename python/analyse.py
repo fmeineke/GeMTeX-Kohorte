@@ -320,7 +320,8 @@ def main() -> int:
         p = konzepte.profil_check_documentreference(doc)
         p["doc_id"] = doc.get("id")
         p["gesamt"] = all(p[k] for k in
-                          ["profil", "status", "type", "subject", "content", "context_encounter"])
+                          ["profil", "status", "type", "category", "subject",
+                           "content", "context_encounter"])
         profilcheck.append(p)
     n_konform = sum(1 for p in profilcheck if p["gesamt"])
     print(f"[5] Profil-Check: {n_konform}/{len(profilcheck)} Dokumente vollständig konform")
@@ -463,15 +464,30 @@ def menschenlesbar(e: Dict[str, Any]) -> str:
                 L.append(f"    … und {len(broken)-50} weitere")
     L.append("")
 
-    L.append("Profil-Check (DocumentReference, lightweight):")
+    L.append("Profil-Check (DocumentReference, lightweight) – Zusammenfassung:")
     pc = e["profilcheck"]
     if not pc:
         L.append("  (keine Dokumente vorhanden)")
-    for p in pc:
-        flag = "KONFORM" if p["gesamt"] else "ABWEICHUNG"
-        L.append(f"  [{flag}] {p['doc_id']}: profil={p['profil']} status={p['status']} "
-                 f"type={p['type']} subject={p['subject']} content={p['content']} "
-                 f"context.encounter={p['context_encounter']}")
+    else:
+        n = len(pc)
+        abgleich = [
+            ("meta.profile (MII-Dokument-Profil)", "profil"),
+            ("status vorhanden", "status"),
+            ("type vorhanden", "type"),
+            ("category vorhanden", "category"),
+            ("subject vorhanden", "subject"),
+            ("content vorhanden", "content"),
+            ("context.encounter vorhanden", "context_encounter"),
+            ("vollständig konform", "gesamt"),
+        ]
+        L.append(f"  {f'Dokumente insgesamt: {n}':<40}")
+        for label, key in abgleich:
+            anz = sum(1 for p in pc if p.get(key, False))
+            anteil = 100.0 * anz / n
+            L.append(f"  {label:<40} {anz:>6}/{n}  ({anteil:5.1f}%)")
+        abweichungen = n - sum(1 for p in pc if p.get("gesamt", False))
+        L.append(f"  {'Dokumente mit ≥ 1 Abweichung':<40} {abweichungen:>6}/{n}  "
+                 f"({100.0 * abweichungen / n:5.1f}%)")
     L.append("")
     return "\n".join(L)
 
