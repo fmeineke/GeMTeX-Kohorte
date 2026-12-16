@@ -110,6 +110,7 @@ make json BASE_URL="https://dein-fhir-server/fhir/R4"
 - Liegezeit (10 Gruppen + „nicht bestimmbar")
 - ICD-10 (erste 3 Stellen)
 - Dokumentart (KDL / XDS)
+- Dokumentkategorie (XDS)
 - Verknüpfungs-Check (Broken-Reference-Check) und Profil-Check (lightweight)
 
 ### Optional: Authentifizierung und TLS-Zertifikate
