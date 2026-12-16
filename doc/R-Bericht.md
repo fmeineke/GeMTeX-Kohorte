@@ -71,7 +71,7 @@ Installation:
 
 | Inhalt | Darstellung |
 |---|---|
-| Übersicht (Dokumente / Patienten / Fälle) | Tabelle |
+| Übersicht (Dokumente / Patienten / Fälle / Software / Zeitstempel) | Tabelle |
 | Geschlechterverteilung | vertikale Balken |
 | Altersverteilung | **Histogramm** (kontinuierliche Jahre-Achse) |
 | Fachabteilungen (Top 10 + Übrige + keine Angabe) | vertikale Balken |

@@ -86,9 +86,12 @@ Verweist ein Attribut (z.B. `DocumentReference.context.encounter`, `Condition.en
 Auflösbarkeit + korrekter ResourceType je Kante:
 - `DocumentReference.subject` → `Patient`
 - `DocumentReference.context.encounter` → `Encounter`
+- `Encounter.subject` → `Patient`
 - `Encounter.partOf` → `Encounter`
 - `Encounter.diagnosis.condition` → `Condition`
 - `Condition.encounter` → `Encounter`
+
+In der Zusammenfassung werden alle erwarteten Kanten **immer** angezeigt — auch mit 0-Zählung, wenn im Datenbestand keine Referenz vorkommt.
 
 ### 4.2 Profil-Check DocumentReference (lightweight, ohne Validator)
 - `meta.profile` referenziert das MII-Dokument-Profil;
@@ -139,6 +142,7 @@ Auflösbarkeit + korrekter ResourceType je Kante:
 
 - **Python:** lesbarer Text (Konsole/Datei) **und** strukturierte JSON-Datei für R.
 - **R:** liest JSON → PDF mit Tabellen/Balkendiagrammen/Histogrammen (ggplot2, dplyr, jsonlite, knitr).
+- Alle Ausgaben enthalten eine **Versionsnummer** der Auswertungssoftware (`ergebnis.json`: `software_version`) und einen **Zeitstempel** der Auswertung (`zeitstempel`).
 
 ---
 

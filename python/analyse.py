@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 import fhir_client
@@ -32,6 +33,9 @@ import argparse
 DEFAULT_BASE = "https://hapi.fhir.org/baseR4"
 AUSGABE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ausgabe")
 MAX_CONDITION_SUCHEN = 500  # Sicherheitslimit für Einzel-Suchen (Condition?encounter=)
+
+# Version der Auswertungssoftware (erscheint in allen Ausgabe-Dateien).
+AUSWERTUNG_VERSION = "1.1.0"
 
 
 # ---------------------------------------------------------------------------
@@ -78,6 +82,17 @@ class Resolver:
 # Verknüpfungs-Check (Broken-Reference-Check)
 # ---------------------------------------------------------------------------
 VERBINDUNGEN: List[Dict[str, Any]] = []
+
+# Erwartete Kanten des Verknüpfungs-Checks — werden IMMER in der Zusammenfassung
+# ausgewiesen (auch mit 0-Zählung, wenn im Datenbestand keine Referenz vorkommt).
+KANTEN_ERWARTET: List[str] = [
+    "DocumentReference.subject->Patient",
+    "DocumentReference.context.encounter->Encounter",
+    "Encounter.subject->Patient",
+    "Encounter.partOf->Encounter",
+    "Encounter.diagnosis.condition->Condition",
+    "Condition.encounter->Encounter",
+]
 
 
 def _check_edge(resolver: Resolver, kante: str, referenz: Any, expected: str) -> None:
@@ -288,9 +303,9 @@ def main() -> int:
         enc = faelle_tree.get(fid) or included_encounters.get(fid) or resolver.encounter_cache.get(fid)
         patient_ref = None
         if enc:
-            patient_ref = enc.get("patient") or enc.get("subject")
+            patient_ref = enc.get("subject") or enc.get("patient")
         if patient_ref:
-            _check_edge(resolver, "Encounter.patient->Patient", patient_ref, "Patient")
+            _check_edge(resolver, "Encounter.subject->Patient", patient_ref, "Patient")
         if patient_ref is None:
             # über Dokumente des Falls
             for doc_id in fall["dokumente"]:
@@ -332,9 +347,12 @@ def main() -> int:
         "faelle": list(faelle_map.values()),
         "patienten": {},
         "verknuepfungscheck": VERBINDUNGEN,
+        "verknuepfungscheck_erwartet": KANTEN_ERWARTET,
         "profilcheck": profilcheck,
     }
     ergebnis = statistik.berechne(daten)
+    ergebnis["software_version"] = AUSWERTUNG_VERSION
+    ergebnis["zeitstempel"] = datetime.now().astimezone().isoformat(timespec="seconds")
     text = menschenlesbar(ergebnis)
 
     os.makedirs(AUSGABE_DIR, exist_ok=True)
@@ -392,6 +410,9 @@ def menschenlesbar(e: Dict[str, Any]) -> str:
     L.append("=" * 64)
     L.append("GeMTeX – Kohorten-Analyse (FHIR R4 / MII)")
     L.append("=" * 64)
+    L.append(f"Auswertungssoftware: GeMTeX-Kohorte v{e.get('software_version', 'unbekannt')}")
+    L.append(f"Zeitstempel der Auswertung: {e.get('zeitstempel', 'unbekannt')}")
+    L.append("")
     L.append(f"Dokumente (DocumentReference): {u['anzahl_dokumente']}")
     L.append(f"Patienten mit ≥1 Dokument:     {u['anzahl_patienten']}")
     L.append(f"Fälle (Einrichtungskontakte):  {u['anzahl_faelle']}")
@@ -444,23 +465,15 @@ def menschenlesbar(e: Dict[str, Any]) -> str:
     L.append("")
 
     L.append("Verknüpfungs-Check (Broken-Reference-Check):")
-    vk = e["verknuepfungscheck"]
-    if not vk:
-        L.append("  (keine zu prüfenden Referenzen vorhanden)")
+    vk_zusammenfassung = e.get("verknuepfungscheck_zusammenfassung", [])
+    L.append("  Zusammenfassung je Kante (immer alle erwarteten Kanten):")
+    if not vk_zusammenfassung:
+        L.append("  (keine Kategorien vorgegeben)")
     else:
-        # Zusammenfassung je Kante
-        L.append("  Zusammenfassung je Kante:")
-        per_kante: Dict[str, Dict[str, int]] = {}
-        for v in vk:
-            k = v["kante"]
-            d = per_kante.setdefault(k, {"ok": 0, "broken": 0})
-            if v["aufloesbar"] and v["typ_ok"]:
-                d["ok"] += 1
-            else:
-                d["broken"] += 1
-        for k, d in per_kante.items():
-            L.append(f"    {k:<45} OK={d['ok']}  broken={d['broken']}")
+        for z in vk_zusammenfassung:
+            L.append(f"    {z['kante']:<50} OK={z['ok']}  broken={z['broken']}")
         # nur kaputte Referenzen im Detail
+        vk = e["verknuepfungscheck"]
         broken = [v for v in vk if not (v["aufloesbar"] and v["typ_ok"])]
         if broken:
             L.append("  Kaputte Referenzen im Detail:")
