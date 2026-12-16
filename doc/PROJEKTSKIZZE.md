@@ -98,11 +98,13 @@ Zu prüfende Kanten:
 |---|---|---|
 | `DocumentReference.subject` | `Patient` | Pflicht deutet auf Patient |
 | `DocumentReference.context.encounter` | `Encounter` | 0..*, mind. einer erwartet |
+| `Encounter.subject` | `Patient` | Patient des Falls (FHIR R4: `subject`) |
 | `Encounter.partOf` | `Encounter` | Hierarchie |
 | `Encounter.diagnosis.condition` | `Condition` | Fall→Diagnose |
 | `Condition.encounter` | `Encounter` | Diagnose→Fall |
 
 Ergebnis je Kante: Anzahl OK / fehlend (404) / falscher Typ / nicht referenziert.
+Alle erwarteten Kanten werden in der Zusammenfassung **immer** ausgewiesen (0-Zählung, wenn im Datenbestand keine Referenz vorkommt).
 
 ---
 

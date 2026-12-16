@@ -197,6 +197,27 @@ def berechne(daten: Dict[str, Any]) -> Dict[str, Any]:
         if not hat_coding:
             docs_ohne_category += 1
 
+    # --- Verknüpfungs-Check: Zusammenfassung je Kante ----------------------
+    # Alle erwarteten Kanten werden IMMER aufgeführt (fehlende = 0), damit
+    # z. B. Encounter.diagnosis.condition auch bei leerem Datenbestand sichtbar ist.
+    erwartete_kanten: List[str] = daten.get("verknuepfungscheck_erwartet", [])
+    vk_zusammenfassung: List[Dict[str, Any]] = []
+    if erwartete_kanten:
+        per_kante: Dict[str, Dict[str, int]] = {}
+        for v in daten.get("verknuepfungscheck", []):
+            k = v["kante"]
+            d = per_kante.setdefault(k, {"ok": 0, "broken": 0})
+            if v["aufloesbar"] and v["typ_ok"]:
+                d["ok"] += 1
+            else:
+                d["broken"] += 1
+        for kante in erwartete_kanten:
+            z = per_kante.pop(kante, {"ok": 0, "broken": 0})
+            vk_zusammenfassung.append({"kante": kante, "ok": z["ok"], "broken": z["broken"]})
+        # nicht-erwartete Kanten (falls vorhanden) in Datenreihenfolge anhängen
+        for kante, z in per_kante.items():
+            vk_zusammenfassung.append({"kante": kante, "ok": z["ok"], "broken": z["broken"]})
+
     # --- Ergebnisse zusammenstellen ---------------------------------------
     ergebnis = {
         "uebersicht": {
@@ -225,6 +246,7 @@ def berechne(daten: Dict[str, Any]) -> Dict[str, Any]:
             "nicht_definiert": docs_ohne_category,
         },
         "verknuepfungscheck": daten.get("verknuepfungscheck", []),
+        "verknuepfungscheck_zusammenfassung": vk_zusammenfassung,
         "profilcheck": daten.get("profilcheck", []),
     }
     return ergebnis

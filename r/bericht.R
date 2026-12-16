@@ -223,11 +223,16 @@ cairo_pdf(pdf_out, width = 11, height = 8.5, onefile = TRUE)
 
 # ---- Seite 1: Übersicht + Geschlechter + Alter ----------------------------
 u <- e$uebersicht
+ver <- if (is.null(e$software_version)) "unknown" else e$software_version
+ts  <- if (is.null(e$zeitstempel)) "unknown" else e$zeitstempel
 overview <- data.frame(
   `Indicator`        = c("DocumentReferences (documents)",
                          "Patients with ≥ 1 document",
-                         "Cases (institution contacts)"),
-  `Value`            = c(u$anzahl_dokumente, u$anzahl_patienten, u$anzahl_faelle),
+                         "Cases (institution contacts)",
+                         "Analysis software",
+                         "Analysis timestamp"),
+  `Value`            = c(u$anzahl_dokumente, u$anzahl_patienten, u$anzahl_faelle,
+                         paste0("GeMTeX-Kohorte v", ver), ts),
   check.names         = FALSE
 )
 new_page("GeMTeX – Cohort Analysis (FHIR R4 / MII)")
@@ -315,15 +320,26 @@ plot_one(bar_plot(named_df(dc$xds), "XDS system", xlab = "XDS category code", yl
          sprintf("DocumentReference.category – XDS\n(category not defined: %d)", dc$nicht_definiert))
 
 # ---- Verknüpfungs-Check (Zusammenfassung) ---------------------------------
-vk <- e$verknuepfungscheck
 new_page("Link check (broken-reference check)")
-if (is.data.frame(vk) && nrow(vk) > 0) {
-  vk$ok <- as.logical(vk$aufloesbar) & as.logical(vk$typ_ok)
-  agg <- aggregate(vk$ok, by = list(Edge = vk$kante), FUN = function(x) c(OK = sum(x), Broken = sum(!x)))
-  agg2 <- do.call(rbind, lapply(seq_len(nrow(agg)), function(i) {
-    data.frame(Edge = agg$Edge[i], OK = agg$x[i][1], Broken = agg$x[i][2])
-  }))
+vk_sum <- e$verknuepfungscheck_zusammenfassung
+if (is.data.frame(vk_sum) && nrow(vk_sum) > 0) {
+  # Neue strukturierte Zusammenfassung: alle erwarteten Kanten, auch 0-Zählungen
+  agg2 <- data.frame(Edge = vk_sum$kante, OK = vk_sum$ok, Broken = vk_sum$broken,
+                     stringsAsFactors = FALSE)
   gridExtra::grid.table(agg2, rows = NULL, theme = table_theme())
+} else {
+  # Fallback für ältere ergebnis.json ohne Zusammenfassung: aus Rohdaten aggregieren
+  vk <- e$verknuepfungscheck
+  if (is.data.frame(vk) && nrow(vk) > 0) {
+    vk$ok <- as.logical(vk$aufloesbar) & as.logical(vk$typ_ok)
+    agg <- aggregate(vk$ok, by = list(Edge = vk$kante), FUN = function(x) c(OK = sum(x), Broken = sum(!x)))
+    agg2 <- do.call(rbind, lapply(seq_len(nrow(agg)), function(i) {
+      data.frame(Edge = agg$Edge[i], OK = agg$x[i][1], Broken = agg$x[i][2])
+    }))
+    gridExtra::grid.table(agg2, rows = NULL, theme = table_theme())
+  } else {
+    grid::grid.text("No reference checks performed", y = 0.5)
+  }
 }
 
 # ---- Profil-Check (Zusammenfassung) ---------------------------------------
