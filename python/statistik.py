@@ -174,6 +174,29 @@ def berechne(daten: Dict[str, Any]) -> Dict[str, Any]:
         if not hat_coding:
             docs_ohne_type += 1
 
+    # --- DocumentReference.category nach Systemen (analog zu type) ---------
+    # category kann ein einzelnes CodeableConcept ODER Liste sein
+    xds_kategorie_zaehler: Dict[str, int] = {}
+    docs_ohne_category = 0
+    for doc in daten["dokumente"]:
+        cats = doc.get("category")
+        if cats is None:
+            docs_ohne_category += 1
+            continue
+        if not isinstance(cats, list):
+            cats = [cats]
+        hat_coding = False
+        for c in cats:
+            for system, code in code_extrahieren_alle(c):
+                if not code:
+                    continue
+                if system == CS_XDS:
+                    xds_kategorie_zaehler[code] = xds_kategorie_zaehler.get(code, 0) + 1
+                    hat_coding = True
+        # 'category nicht definiert' = kein einziges category.coding (analog zu type)
+        if not hat_coding:
+            docs_ohne_category += 1
+
     # --- Ergebnisse zusammenstellen ---------------------------------------
     ergebnis = {
         "uebersicht": {
@@ -196,6 +219,10 @@ def berechne(daten: Dict[str, Any]) -> Dict[str, Any]:
             "kdl": _sortiere_dict(kdl_zaehler),
             "xds": _sortiere_dict(xds_zaehler),
             "nicht_definiert": docs_ohne_type,
+        },
+        "documentreference_category": {
+            "xds": _sortiere_dict(xds_kategorie_zaehler),
+            "nicht_definiert": docs_ohne_category,
         },
         "verknuepfungscheck": daten.get("verknuepfungscheck", []),
         "profilcheck": daten.get("profilcheck", []),

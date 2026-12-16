@@ -437,6 +437,12 @@ def menschenlesbar(e: Dict[str, Any]) -> str:
     L.append(f"type nicht definiert (Vorkommen): {dt['nicht_definiert']}")
     L.append("")
 
+    dc = e["documentreference_category"]
+    L.append("DocumentReference.category – XDS-System:")
+    _dict_zeilen(L, dc["xds"])
+    L.append(f"category nicht definiert (Vorkommen): {dc['nicht_definiert']}")
+    L.append("")
+
     L.append("Verknüpfungs-Check (Broken-Reference-Check):")
     vk = e["verknuepfungscheck"]
     if not vk:

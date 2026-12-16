@@ -158,6 +158,12 @@ Kein externer Validator. Je Dokument:
 - Zähler „type nicht definiert“: Dokumente **ohne** jedes `type.coding`.
 - (LOINC/SNOMED-Slices ggf. separat ausweisen, aber KDL und XDS sind gefordert.)
 
+### 7.8 Dokumentkategorie (`DocumentReference.category`)
+
+- Zählungen analog zu `type` (7.7), jedoch je `category.coding`:
+  - **XDS:** Code(s) mit System `http://ihe-d.de/CodeSystems/IHEXDStypeCode`.
+- Zähler „category nicht definiert“: Dokumente **ohne** jedes `category.coding`.
+
 ---
 
 ## 8. Ausgabe

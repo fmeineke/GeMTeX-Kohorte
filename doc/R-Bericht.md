@@ -79,6 +79,7 @@ Installation:
 | Liegezeit | vertikale Balken, **nach Tagen** sortiert |
 | ICD-10 (erste 3 Stellen) | vertikale Balken |
 | DocumentReference.type (KDL / XDS) | vertikale Balken (Multi-Panel) |
+| DocumentReference.category (XDS) | vertikale Balken |
 | Verknüpfungs- und Profil-Check | Tabellen |
 
 ---
@@ -106,7 +107,7 @@ Installation:
 3. **Liegezeit wird nach Tagen sortiert, nicht nach Häufigkeit**
    (`order = "natural"`, aufsteigend 1 Tag, 2 Tage, …, 10+ Tage), vertikale
    Balken; Kategorie ohne Zahl („nicht bestimmbar") ans Ende.
-4. **Übrige Kategorien** (Geschlecht, Fachabteilungen, ICD-Präfixe, KDL/XDS):
+4. **Übrige Kategorien** (Geschlecht, Fachabteilungen, ICD-Präfixe, KDL/XDS, XDS-Kategorie):
    vertikale Balken, Sortierung nach Häufigkeit absteigend (`order = "count"`).
 
 ---

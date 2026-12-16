@@ -309,6 +309,11 @@ arrange_plots(list(
   bar_plot(named_df(dt$xds), "XDS system", xlab = "XDS code", ylab = "Count")
 ), sprintf("DocumentReference.type – KDL / XDS\n(type not defined: %d)", dt$nicht_definiert))
 
+# ---- DocumentReference.category (XDS) -------------------------------------
+dc <- e$documentreference_category
+plot_one(bar_plot(named_df(dc$xds), "XDS system", xlab = "XDS category code", ylab = "Count"),
+         sprintf("DocumentReference.category – XDS\n(category not defined: %d)", dc$nicht_definiert))
+
 # ---- Verknüpfungs-Check (Zusammenfassung) ---------------------------------
 vk <- e$verknuepfungscheck
 new_page("Link check (broken-reference check)")

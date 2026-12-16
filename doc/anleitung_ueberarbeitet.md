@@ -128,6 +128,11 @@ Auflösbarkeit + korrekter ResourceType je Kante:
 - Getrennt nach KDL-System (`http://dvmd.de/fhir/CodeSystem/kdl`) und XDS-System (`http://ihe-d.de/CodeSystems/IHEXDStypeCode`).
 - Zähler „type nicht definiert“ (kein `type.coding`).
 
+### 5.8 Dokumentkategorie (`DocumentReference.category`)
+- Analog zu `type`, je `category.coding`:
+  - **XDS:** Code(s) mit System `http://ihe-d.de/CodeSystems/IHEXDStypeCode`.
+- Zähler „category nicht definiert“ (kein `category.coding`).
+
 ---
 
 ## 6. Ausgabe
