@@ -26,6 +26,13 @@ CS_ICD10GM = "http://fhir.de/CodeSystem/bfarm/icd-10-gm"
 CS_KDL = "http://dvmd.de/fhir/CodeSystem/kdl"
 CS_XDS = "http://ihe-d.de/CodeSystems/IHEXDStypeCode"
 
+# MII-Extension „NLP-Verarbeitungsstatus" (Modul Dokument; im Dokument-Profil
+# gesetzt, Must-Support). Kanonische URL lautet ohne „www."; in der Praxis kommen
+# beide Varianten vor — daher bewusster Teilstring-Match am letzten Pfadteil
+# (analog zum Profil-Check unten).
+EXT_NLP_PROCESSING_STATUS_TEIL = "mii-ex-dokument-nlp-processing-status"
+CS_NLP_PROCESSING_STATUS_TEIL = "mii-cs-dokument-nlp-processing-status"
+
 # MII-Dokument-Profil (Modul Dokument). Bei Umsetzung aktuellen Pfad verifizieren.
 PROFIL_MII_DOKUMENT = (
     "https://www.medizininformatik-initiative.de/fhir/ext/modul-dokument/"
@@ -72,6 +79,33 @@ def code_extrahieren_alle(cc: Any) -> List[Tuple[Optional[str], str]]:
         if code:
             out.append((coding.get("system"), str(code)))
     return out
+
+
+def nlp_processing_status_codes(doc: Dict[str, Any]) -> List[str]:
+    """
+    NLP-Verarbeitungsstatus-Codes eines DocumentReference aus der MII-Extension
+    (Code-System mii-cs-dokument-nlp-processing-status), z. B. „unprocessed",
+    „preprocessed", „content-change", „surrogated".
+
+    Jeder Code zählt pro Dokument nur einmal. Leere Liste, wenn die Extension
+    fehlt oder keine Codes aus dem MII-Code-System enthält.
+    """
+    codes: List[str] = []
+    for e in doc.get("extension", []) or []:
+        if not isinstance(e, dict):
+            continue
+        if EXT_NLP_PROCESSING_STATUS_TEIL not in (e.get("url") or ""):
+            continue
+        vc = e.get("valueCodeableConcept") or {}
+        for coding in vc.get("coding", []) or []:
+            if not isinstance(coding, dict):
+                continue
+            if CS_NLP_PROCESSING_STATUS_TEIL not in (coding.get("system") or ""):
+                continue
+            code = coding.get("code")
+            if code and str(code) not in codes:
+                codes.append(str(code))
+    return codes
 
 
 # ---------------------------------------------------------------------------
@@ -250,6 +284,15 @@ def profil_check_documentreference(doc: Dict[str, Any]) -> Dict[str, bool]:
     encounter_refs = ctx.get("encounter") or []
     encounter_ok = len(encounter_refs) > 0
 
+    # extension NLP-Verarbeitungsstatus: vorhanden, wenn die MII-Extension mit
+    # mindestens einem Coding gesetzt ist (Must-Support-Element im Profil).
+    nlp_ext_ok = any(
+        isinstance(e, dict)
+        and EXT_NLP_PROCESSING_STATUS_TEIL in (e.get("url") or "")
+        and ((e.get("valueCodeableConcept") or {}).get("coding"))
+        for e in (doc.get("extension", []) or [])
+    )
+
     return {
         "profil": profil_ok,
         "status": status_ok,
@@ -258,4 +301,5 @@ def profil_check_documentreference(doc: Dict[str, Any]) -> Dict[str, bool]:
         "subject": subject_ok,
         "content": content_ok,
         "context_encounter": encounter_ok,
+        "nlp_processing_status": nlp_ext_ok,
     }

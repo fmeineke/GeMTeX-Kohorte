@@ -55,7 +55,7 @@ Drei Kontaktebenen, unterschieden über `Encounter.type` mit dem Slice **`type:K
 
 - **Patient:** `MII_PR_Person_Patient` — relevant: `gender`, `birthDate` (ggf. nur Jahr oder Jahr+Monat).
 - **Diagnose:** `MII_PR_Diagnose_Condition` — relevant: `code.coding:icd10-gm` (System `http://fhir.de/CodeSystem/bfarm/icd-10-gm`), Verknüpfung über `Condition.encounter` bzw. `Encounter.diagnosis.condition`.
-- **Dokument:** `MII_PR_Dokument_Dokument` (Modul Dokument) auf `DocumentReference` — relevant: `meta.profile` (muss das MII-Dokument-Profil referenzieren), `status`, `type.coding` (Slices KDL/LNC/SCT/XDS), `subject` → Patient, `content`, `context.encounter` → Fall.
+- **Dokument:** `MII_PR_Dokument_Dokument` (Modul Dokument) auf `DocumentReference` — relevant: `meta.profile` (muss das MII-Dokument-Profil referenzieren), `status`, `type.coding` (Slices KDL/LNC/SCT/XDS), `subject` → Patient, `content`, `context.encounter` → Fall, Extension `mii-ex-dokument-nlp-processing-status` (NLP-Verarbeitungsstatus).
 
 ### 3.3 Diagnose ↔ Fall-Verknüpfung
 
@@ -81,6 +81,9 @@ Grobe, zu verifizierende Routen (Implementierungsdetail: exakte SearchParameter-
 3. **Query C – Diagnosen zur Kohorte:**
    - Von `Encounter.diagnosis.condition` referenzierte Conditions: `GET /Condition?_id=...`.
    - Conditions, die auf Fälle der Kohorte zeigen: `GET /Condition?encounter=...#...`.
+     Dabei werden die Fall-Bäume abwärts vervollständigt (`GET /Encounter?part-of=...` je
+     Einrichtungskontakt), damit auch `Condition.encounter`-Referenzen auf
+     Abteilung/Versorgungsstellen-Kontakte erfasst werden.
    - **Deduplizieren** über Resource-ID (keine Duplikate, auch wenn dieselbe Diagnose über beide Richtungen gefunden wird).
 4. **Query D – fehlende Patienten:** Für Patienten ohne subject-Include ggf. `GET /Patient?_id=...`.
 
@@ -112,7 +115,7 @@ Alle erwarteten Kanten werden in der Zusammenfassung **immer** ausgewiesen (0-Z�
 
 Kein externer Validator. Je Dokument:
 - `meta.profile` enthält das MII-Dokument-Profil (`https://www.medizininformatik-initiative.de/fhir/ext/modul-dokument/StructureDefinition/mii-pr-dokument-dokument`, Pfad/Version exakt aus dem IG übernehmen);
-- Pflicht-/Must-Support-Elemente vorhanden: `status`, `type` (mind. ein `type.coding`), `subject`, `content` (m. `attachment`), `context.encounter`.
+- Pflicht-/Must-Support-Elemente vorhanden: `status`, `type` (mind. ein `type.coding`), `subject`, `content` (m. `attachment`), `context.encounter`, Extension `mii-ex-dokument-nlp-processing-status` (mind. ein Coding).
 - Ergebnis als aggregierte Statistik (Anzahl konform / Abweichungen) + Auflistung der häufigsten fehlenden Elemente.
 
 *Optional ausbaufähig (nicht Teil des kompakten Laufs):* volle Validierung über externen FHIR-Validator.
@@ -134,6 +137,10 @@ Kein externer Validator. Je Dokument:
 ### 7.2 Fachabteilungen (`Encounter.serviceType`)
 - Nur Einrichtungskontakte (fallweise, gleiche Dedup-Logik wie 7.1).
 - Nutze `serviceType.coding` mit Fachabteilungsschlüssel (System `http://fhir.de/CodeSystem/dkgev/Fachabteilungsschluessel`; ggf. auch erweiterter Schlüssel).
+- Hinweis: Der Schlüssel sitzt in der Regel am **Abteilungskontakt** unterhalb des
+  Einrichtungskontakts (via `partOf`), nicht am Einrichtungskontakt selbst.
+  Fallweise daher zuerst der Einrichtungskontakt, dann dessen
+  untergeordnete Kontakte prüfen; erster Treffer zählt.
 - Zählung: **Top 10 Gruppen** nach Anzahl absteigend; **Gruppe 11** „übrige“ (alle weiteren, zusammengefasst); **Gruppe 12** „keine Angabe“ (Encounter ohne serviceType).
 
 ### 7.3 Verteilung: Anzahl Fälle pro Patient (Histogramm)
@@ -165,6 +172,17 @@ Kein externer Validator. Je Dokument:
 - Zählungen analog zu `type` (7.7), jedoch je `category.coding`:
   - **XDS:** Code(s) mit System `http://ihe-d.de/CodeSystems/IHEXDStypeCode`.
 - Zähler „category nicht definiert“: Dokumente **ohne** jedes `category.coding`.
+
+### 7.9 NLP-Verarbeitungsstatus (MII-Extension)
+
+- Extension `mii-ex-dokument-nlp-processing-status` am `DocumentReference`
+  (Code-System `…/CodeSystem/mii-cs-dokument-nlp-processing-status`;
+  bekannte Codes u. a. `unprocessed`, `preprocessed`, `format-change`,
+  `content-change`, `surrogated`). Achtung: kanonische URL ohne `www.` —
+  Varianten über den letzten Pfadteil erkennen.
+- Zählung je Code (ein Code zählt pro Dokument nur einmal);
+  Zähler „extension nicht vorhanden / ohne gültige Codes“.
+- Existenz zusätzlich als Item im Profil-Check (Abschnitt 6).
 
 ---
 

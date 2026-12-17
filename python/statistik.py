@@ -13,7 +13,8 @@ Eingabestruktur: ein dict 'daten' (aufbereitet von analyse.py):
       "patienten":           {patient_id: Patient-dict},
       "verknuepfungscheck":  [dict(Kante, ok, typ_ok, status, detail)],
       "profilcheck":         [dict(doc_id, profil, status, type, subject,
-                                   content, context_encounter, gesamt)],
+                                   content, context_encounter,
+                                   nlp_processing_status, gesamt)],
     }
 
 Ausgabe: dict 'ergebnis' (JSON-serialisierbar), das direkt das R-Skript liest.
@@ -24,7 +25,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 from datetime import date
 
-from konzepte import CS_KDL, CS_XDS, code_extrahieren_alle
+from konzepte import CS_KDL, CS_XDS, code_extrahieren_alle, nlp_processing_status_codes
 
 
 # ---------------------------------------------------------------------------
@@ -197,6 +198,19 @@ def berechne(daten: Dict[str, Any]) -> Dict[str, Any]:
         if not hat_coding:
             docs_ohne_category += 1
 
+    # --- NLP-Verarbeitungsstatus (MII-Extension am DocumentReference) -------
+    # Codes je Dokument (MII-Code-System), ein Code zählt pro Dokument 1×.
+    # 'nicht_definiert' = Extension fehlt oder ohne Codes aus dem MII-System.
+    nlp_zaehler: Dict[str, int] = {}
+    docs_ohne_nlp_status = 0
+    for doc in daten["dokumente"]:
+        codes = nlp_processing_status_codes(doc)
+        if codes:
+            for c in codes:
+                nlp_zaehler[c] = nlp_zaehler.get(c, 0) + 1
+        else:
+            docs_ohne_nlp_status += 1
+
     # --- Verknüpfungs-Check: Zusammenfassung je Kante ----------------------
     # Alle erwarteten Kanten werden IMMER aufgeführt (fehlende = 0), damit
     # z. B. Encounter.diagnosis.condition auch bei leerem Datenbestand sichtbar ist.
@@ -244,6 +258,10 @@ def berechne(daten: Dict[str, Any]) -> Dict[str, Any]:
         "documentreference_category": {
             "xds": _sortiere_dict(xds_kategorie_zaehler),
             "nicht_definiert": docs_ohne_category,
+        },
+        "nlp_processing_status": {
+            "codes": _sortiere_dict(nlp_zaehler),
+            "nicht_definiert": docs_ohne_nlp_status,
         },
         "verknuepfungscheck": daten.get("verknuepfungscheck", []),
         "verknuepfungscheck_zusammenfassung": vk_zusammenfassung,

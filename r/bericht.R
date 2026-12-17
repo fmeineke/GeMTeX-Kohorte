@@ -319,6 +319,15 @@ dc <- e$documentreference_category
 plot_one(bar_plot(named_df(dc$xds), "XDS system", xlab = "XDS category code", ylab = "Count"),
          sprintf("DocumentReference.category – XDS\n(category not defined: %d)", dc$nicht_definiert))
 
+# ---- DocumentReference NLP-Verarbeitungsstatus (MII-Extension) -------------
+nlps <- e$nlp_processing_status
+if (!is.null(nlps)) {
+  plot_one(bar_plot(named_df(nlps$codes), "NLP processing status code",
+                    xlab = "Code", ylab = "Documents"),
+           sprintf("NLP processing status (extension)\n(not present / no valid codes: %d)",
+                   nlps$nicht_definiert))
+}
+
 # ---- Verknüpfungs-Check (Zusammenfassung) ---------------------------------
 new_page("Link check (broken-reference check)")
 vk_sum <- e$verknuepfungscheck_zusammenfassung
