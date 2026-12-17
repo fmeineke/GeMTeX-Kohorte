@@ -32,10 +32,11 @@ import argparse
 
 DEFAULT_BASE = "https://hapi.fhir.org/baseR4"
 AUSGABE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ausgabe")
-MAX_CONDITION_SUCHEN = 500  # Sicherheitslimit für Einzel-Suchen (Condition?encounter=)
+MAX_CONDITION_SUCHEN = 5000  # Sicherheitslimit für Einzel-Suchen (Condition?encounter=)
+MAX_KINDER_SUCHEN = 5000     # Sicherheitslimit für Einzel-Suchen (Encounter?part-of=, Fall-Baum)
 
 # Version der Auswertungssoftware (erscheint in allen Ausgabe-Dateien).
-AUSWERTUNG_VERSION = "1.1.0"
+AUSWERTUNG_VERSION = "1.4.0"
 
 
 # ---------------------------------------------------------------------------
@@ -173,8 +174,9 @@ def main() -> int:
 
     # ---- Schritt 2: Fälle (Einrichtungskontakte) aus Dokumenten ableiten --
     # faelle_tree: id -> encounter  (alle Encounters, die in einem Fall-Baum
-    # liegen: Einrichtungskontakt + partOf-Vorfahren). Nur für Fälle, die über
-    # Dokument->context.encounter erreicht werden (Kohorte).
+    # liegen: Einrichtungskontakt + partOf-Vorfahren; die untergeordneten
+    # Kontakte werden weiter unten per _ergaenze_fallbaum ergänzt). Nur für
+    # Fälle, die über Dokument->context.encounter erreicht werden (Kohorte).
     faelle_tree: Dict[str, Dict[str, Any]] = {}
 
     for doc in docs:
@@ -218,8 +220,15 @@ def main() -> int:
             if doc_id not in f["dokumente"]:
                 f["dokumente"].append(doc_id)
 
-    # Source-Encounter (Abteilung/Versorgungsstelle) für period/serviceType etc.
-    # pro Fall: wir nutzen den Einrichtungskontakt selbst.
+    # Pro Fall: period vom Einrichtungskontakt selbst. Zusätzlich wird der
+    # Fall-Baum abwärts vervollständigt (_ergaenze_fallbaum): Die Dokumente
+    # zeigen in der Regel direkt auf den Einrichtungskontakt, seine
+    # untergeordneten Kontakte (Abteilung/Versorgungsstelle via partOf)
+    # bleiben sonst ungesucht. Sie werden gebraucht für:
+    #   - die Fachabteilung (serviceType sitzt meist am Abteilungskontakt),
+    #   - die Diagnosen-Suche (Condition.encounter kann auf Abteilungskontakte zeigen),
+    #   - den Verknüpfungs-Check (partOf-Kanten).
+    kinder_abfragen = 0
     for fid in list(faelle_map.keys()):
         enc = faelle_tree.get(fid)
         if enc is None:
@@ -228,10 +237,10 @@ def main() -> int:
             period = enc.get("period") or {}
             faelle_map[fid]["start"] = konzepte.iso_datum_parsen(period.get("start"))
             faelle_map[fid]["end"] = konzepte.iso_datum_parsen(period.get("end"))
-            faelle_map[fid]["fachabteilung"] = (
-                konzepte.code_extrahieren(enc.get("serviceType"), konzepte.CS_FA_ABTEILUNG)
-                or konzepte.code_extrahieren(enc.get("serviceType"), konzepte.CS_FA_ABTEILUNG_ERW)
-            )
+            if kinder_abfragen < MAX_KINDER_SUCHEN:
+                kinder_abfragen += 1
+                kinder = _ergaenze_fallbaum(base, enc, resolver, faelle_tree)
+                faelle_map[fid]["fachabteilung"] = _fachabteilung_von(enc, kinder)
 
     print(f"[2] Fälle (Einrichtungskontakte) über Dokumente: {len(faelle_map)}")
 
@@ -336,7 +345,7 @@ def main() -> int:
         p["doc_id"] = doc.get("id")
         p["gesamt"] = all(p[k] for k in
                           ["profil", "status", "type", "category", "subject",
-                           "content", "context_encounter"])
+                           "content", "context_encounter", "nlp_processing_status"])
         profilcheck.append(p)
     n_konform = sum(1 for p in profilcheck if p["gesamt"])
     print(f"[5] Profil-Check: {n_konform}/{len(profilcheck)} Dokumente vollständig konform")
@@ -380,6 +389,78 @@ def _fall_id_von(base: str, enc: Optional[Dict[str, Any]], resolver: Resolver) -
         return None
     fall = konzepte.fall_aufloesen(base, enc, resolver.encounter_cache, resolver)
     return fall.get("id") if fall else None
+
+
+def _service_type_fachabteilung(enc: Dict[str, Any]) -> Optional[str]:
+    """Fachabteilungsschluessel aus Encounter.serviceType (bzw. erweitertem Schluessel)."""
+    return (konzepte.code_extrahieren(enc.get("serviceType"), konzepte.CS_FA_ABTEILUNG)
+            or konzepte.code_extrahieren(enc.get("serviceType"), konzepte.CS_FA_ABTEILUNG_ERW))
+
+
+def _ergaenze_fallbaum(base: str, fall: Dict[str, Any], resolver: Resolver,
+                       faelle_tree: Dict[str, Dict[str, Any]],
+                       max_tiefe: int = 2) -> List[Dict[str, Any]]:
+    """
+    Vervollständigt den Fall-Baum abwärts: sucht die untergeordneten Kontakte
+    des Einrichtungskontakts (Encounter?part-of=Encounter/<id>) und hängt sie
+    an faelle_tree und den Encounter-Cache an.
+
+    Die Kinder werden ebenerweise erfasst (erst Abteilungskontakte, dann
+    Versorgungsstellenkontakte), höchstens `max_tiefe` Ebenen unter dem Fall;
+    deterministische Reihenfolge durch ID-Sortierung; Zyklusschutz über
+    gemerkte IDs.
+
+    Damit werden die untergeordneten Kontakte von der Diagnosen-Suche
+    (Encounter.diagnosis / Condition?encounter=) und dem Verknüpfungs-Check
+    (partOf-Kanten) automatisch mit erfasst.
+
+    Gibt die gefundenen Kinder in Such-Reihenfolge zurück (der Fall selbst
+    ist nicht enthalten).
+    """
+    gefunden: List[Dict[str, Any]] = []
+    gesehen: set = set()
+    fid = fall.get("id")
+    if fid:
+        gesehen.add(fid)
+    ebene: List[Dict[str, Any]] = [fall]
+    for _ in range(max_tiefe):
+        naechste: List[Dict[str, Any]] = []
+        for enc in ebene:
+            eid = enc.get("id")
+            if not eid:
+                continue
+            kinder, _ = fhir_client.search(base, "Encounter", {"part-of": f"Encounter/{eid}"})
+            for kind in sorted(kinder, key=lambda k: k.get("id") or ""):
+                kid = kind.get("id")
+                if not kid or kid in gesehen:
+                    continue
+                gesehen.add(kid)
+                gefunden.append(kind)
+                resolver.encounter_cache[kid] = kind
+                faelle_tree[kid] = kind
+                naechste.append(kind)
+        ebene = naechste
+        if not ebene:
+            break
+    return gefunden
+
+
+def _fachabteilung_von(fall: Dict[str, Any], kinder: List[Dict[str, Any]]) -> Optional[str]:
+    """
+    Fachabteilung eines Falls (Zählung fallweise).
+
+    Der Fachabteilungsschluessel (Encounter.serviceType) steht je nach
+    Datenquelle entweder am Einrichtungskontakt selbst oder an einem der
+    untergeordneten Kontakte (Abteilungskontakt bzw. Versorgungsstellen-
+    kontakt). Deshalb wird zuerst der Einrichtungskontakt, dann dessen
+    untergeordnete Kontakte (in übergebener Reihenfolge) geprüft; bei
+    mehreren Kandidaten gilt der erste Treffer.
+    """
+    for enc in [fall] + list(kinder):
+        code = _service_type_fachabteilung(enc)
+        if code:
+            return code
+    return None
 
 
 def _steige_zu_einrichtung(base: str, enc: Dict[str, Any], resolver: Resolver):
@@ -464,6 +545,12 @@ def menschenlesbar(e: Dict[str, Any]) -> str:
     L.append(f"category nicht definiert (Vorkommen): {dc['nicht_definiert']}")
     L.append("")
 
+    nlps = e["nlp_processing_status"]
+    L.append("DocumentReference – NLP-Verarbeitungsstatus (MII-Extension, Codes je Dokument):")
+    _dict_zeilen(L, nlps["codes"])
+    L.append(f"extension nicht vorhanden / ohne gültige Codes: {nlps['nicht_definiert']}")
+    L.append("")
+
     L.append("Verknüpfungs-Check (Broken-Reference-Check):")
     vk_zusammenfassung = e.get("verknuepfungscheck_zusammenfassung", [])
     L.append("  Zusammenfassung je Kante (immer alle erwarteten Kanten):")
@@ -497,6 +584,7 @@ def menschenlesbar(e: Dict[str, Any]) -> str:
             ("subject vorhanden", "subject"),
             ("content vorhanden", "content"),
             ("context.encounter vorhanden", "context_encounter"),
+            ("extension NLP-Verarbeitungsstatus", "nlp_processing_status"),
             ("vollständig konform", "gesamt"),
         ]
         L.append(f"  {f'Dokumente insgesamt: {n}':<40}")

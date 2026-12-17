@@ -76,6 +76,7 @@ Verweist ein Attribut (z.B. `DocumentReference.context.encounter`, `Condition.en
 1. `GET /DocumentReference` (paginiert) mit `_include` für `subject` (Patient) und `context.encounter` (Encounter). → Kohorte.
 2. `partOf`-Ketten der gefundenen Encounter gezielt auflösen (bis Einrichtungskontakt).
 3. Diagnosen: von `Encounter.diagnosis.condition` referenzierte Conditions (`Condition?_id=…`) UND Conditions, die auf Fälle der Kohorte zeigen (`Condition?encounter=…`). **Deduplizieren.**
+   Hinweis: Die Fall-Bäume werden dabei **abwärts** vervollständigt (`Encounter?part-of=…` je Einrichtungskontakt): Abteilungskontakte und Versorgungsstellenkontakte werden mitgesucht — sonst würden Diagnosen, die nur via `Condition.encounter` auf einen Abteilungskontakt zeigen, übersehen.
 4. Fehlende Patienten ggf. `Patient?_id=…`.
 
 ---
@@ -95,7 +96,7 @@ In der Zusammenfassung werden alle erwarteten Kanten **immer** angezeigt — auc
 
 ### 4.2 Profil-Check DocumentReference (lightweight, ohne Validator)
 - `meta.profile` referenziert das MII-Dokument-Profil;
-- Must-Support-Elemente vorhanden: `status`, `type` (mind. ein `type.coding`), `subject`, `content` (mit `attachment`), `context.encounter`.
+- Must-Support-Elemente vorhanden: `status`, `type` (mind. ein `type.coding`), `subject`, `content` (mit `attachment`), `context.encounter`, Extension `mii-ex-dokument-nlp-processing-status` (NLP-Verarbeitungsstatus, mind. ein Coding).
 
 > **Revidiert:** „Konformität“ wird als Lightweight-Check (meta.profile + Must-Support) umgesetzt; eine volle Validierung erfordert einen externen Validator und ist nicht Teil des kompakten Skripts.
 
@@ -112,6 +113,11 @@ In der Zusammenfassung werden alle erwarteten Kanten **immer** angezeigt — auc
 
 ### 5.2 Fachabteilungen (`Encounter.serviceType`)
 - `serviceType.coding` Fachabteilungsschlüssel (System `http://fhir.de/CodeSystem/dkgev/Fachabteilungsschluessel`, ggf. erweitert).
+- Der Schlüssel steht in der Regel **nicht** am Einrichtungskontakt selbst, sondern am
+  **Abteilungskontakt** unterhalb des Falls (`partOf`-Kette). Auswertung fallweise:
+  zuerst der Einrichtungskontakt, dann dessen untergeordnete Kontakte
+  (Abteilungskontakt/Versorgungsstellenkontakt); bei mehreren Kontakten gilt der
+  erste Treffer (deterministisch nach ID sortiert).
 - Top 10 nach Anzahl, Gruppe 11 „übrige“, Gruppe 12 „keine Angabe“.
 
 ### 5.3 Anzahl Fälle pro Patient (Histogramm)
@@ -135,6 +141,14 @@ In der Zusammenfassung werden alle erwarteten Kanten **immer** angezeigt — auc
 - Analog zu `type`, je `category.coding`:
   - **XDS:** Code(s) mit System `http://ihe-d.de/CodeSystems/IHEXDStypeCode`.
 - Zähler „category nicht definiert“ (kein `category.coding`).
+
+### 5.9 NLP-Verarbeitungsstatus (MII-Extension)
+- Extension `mii-ex-dokument-nlp-processing-status` am `DocumentReference`
+  (Code-System `…/CodeSystem/mii-cs-dokument-nlp-processing-status`; Codes u. a.
+  `unprocessed`, `preprocessed`, `content-change`, `surrogated`).
+- Zählung je Code (ein Code zählt pro Dokument nur einmal) + Zähler
+  „extension nicht vorhanden / ohne gültige Codes“.
+- Die Existenz der Extension ist zusätzlich ein Item im Profil-Check (4.2).
 
 ---
 
