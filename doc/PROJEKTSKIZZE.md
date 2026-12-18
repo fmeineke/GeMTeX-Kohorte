@@ -169,9 +169,13 @@ Kein externer Validator. Je Dokument:
 
 ### 7.8 Dokumentkategorie (`DocumentReference.category`)
 
-- Zählungen analog zu `type` (7.7), jedoch je `category.coding`:
-  - **XDS:** Code(s) mit System `http://ihe-d.de/CodeSystems/IHEXDStypeCode`.
+- Zählung je `category.coding` aus dem **XDS-classCode-System**
+  `http://ihe-d.de/CodeSystems/IHEXDSclassCode` (tolerant gegenüber
+  http/https-/www-Varianten am letzten Pfadsegment); in der Praxis z. B.
+  Code `BRI`.
 - Zähler „category nicht definiert“: Dokumente **ohne** jedes `category.coding`.
+- Zusätzlicher Zähler „ohne erwartetes System“: `category.coding` vorhanden,
+  aber keins aus dem classCode-System (deckt System-URI-Abweichungen auf).
 
 ### 7.9 NLP-Verarbeitungsstatus (MII-Extension)
 

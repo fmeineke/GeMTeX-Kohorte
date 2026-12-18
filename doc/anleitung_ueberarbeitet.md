@@ -138,9 +138,11 @@ In der Zusammenfassung werden alle erwarteten Kanten **immer** angezeigt — auc
 - Zähler „type nicht definiert“ (kein `type.coding`).
 
 ### 5.8 Dokumentkategorie (`DocumentReference.category`)
-- Analog zu `type`, je `category.coding`:
-  - **XDS:** Code(s) mit System `http://ihe-d.de/CodeSystems/IHEXDStypeCode`.
-- Zähler „category nicht definiert“ (kein `category.coding`).
+- Je `category.coding` mit dem **XDS-classCode-System** (z. B. Code `BRI`;
+  tolerant gegenüber http/https-/www-Varianten von
+  `http://ihe-d.de/CodeSystems/IHEXDSclassCode`).
+- Zähler „category ohne Coding“ (kein `category.coding`) und
+  „category mit Coding, aber ohne erwartetes XDS-classCode-System“.
 
 ### 5.9 NLP-Verarbeitungsstatus (MII-Extension)
 - Extension `mii-ex-dokument-nlp-processing-status` am `DocumentReference`

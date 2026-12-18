@@ -74,10 +74,10 @@ Installation:
 | Übersicht (Dokumente / Patienten / Fälle / Software / Zeitstempel) | Tabelle |
 | Geschlechterverteilung | vertikale Balken |
 | Altersverteilung | **Histogramm** (kontinuierliche Jahre-Achse) |
-| Fachabteilungen (Top 10 + Übrige + keine Angabe) | vertikale Balken |
+| Fachabteilungen (Top 10 + Übrige + keine Angabe) | horizontale Balken **mit Codelabel** (z. B. „2700 (Augenheilkunde)") |
 | Fälle pro Patient / Dokumente pro Fall | Histogramme (Multi-Panel) |
 | Liegezeit | vertikale Balken, **nach Tagen** sortiert |
-| ICD-10 (erste 3 Stellen) | vertikale Balken |
+| ICD-10-GM (3-Steller **aggregiert auf die 22 Kapitel**) | horizontale Balken + Kapitel-Tabelle (Kapitel, Bereich, Titel, Anzahl, Anteil) |
 | DocumentReference.type (KDL / XDS) | vertikale Balken (Multi-Panel) |
 | DocumentReference.category (XDS) | vertikale Balken |
 | Verknüpfungs- und Profil-Check | Tabellen |
@@ -107,8 +107,30 @@ Installation:
 3. **Liegezeit wird nach Tagen sortiert, nicht nach Häufigkeit**
    (`order = "natural"`, aufsteigend 1 Tag, 2 Tage, …, 10+ Tage), vertikale
    Balken; Kategorie ohne Zahl („nicht bestimmbar") ans Ende.
-4. **Übrige Kategorien** (Geschlecht, Fachabteilungen, ICD-Präfixe, KDL/XDS, XDS-Kategorie):
+4. **Übrige Kategorien** (Geschlecht, KDL/XDS, XDS-Kategorie):
    vertikale Balken, Sortierung nach Häufigkeit absteigend (`order = "count"`).
+   **Ausnahme (lange Labels):** Fachabteilungen (Code + Label in Klammern) und
+   die ICD-10-GM-Kapitel verwenden **horizontale Balken** (`coord_flip`), da die
+   Kategoriebezeichnungen zu lang für die x-Achse wären.
+
+### Fachabteilungs-Labels
+
+Die Fachabteilungs-Codes werden mit den Displays der CodeSysteme
+`http://fhir.de/CodeSystem/dkgev/Fachabteilungsschluessel` und
+`…-erweitert` (de.basisprofil.r4 **1.5.0**) als Klammerausdruck angezeigt,
+z. B. „2700 (Augenheilkunde)". Label-Quellen (in dieser Priorität):
+1. Feld `fachabteilungen.top10[].label` in der ergebnis.json (seit
+   `statistik.py` mit `python/fachabteilungen.py`);
+2. eingebettete Tabelle `FA_LABELS` in `r/bericht.R` (Rückfallebene).
+
+### ICD-10-GM-Kapitel
+
+Die in `ergebnis.json` gezählten ICD-10-3-Steller werden in der R-Auswertung
+(`icd_kapitel_index()`) auf die **22 Kapitel der ICD-10-GM** aggregiert
+(gem. https://www.icd-code.de/icd/code/ICD-10-GM.html): I A00–B99, II C00–D48,
+III D50–D89, IV E00–E90, … XXI Z00–Z99, XXII U00–U99. Dargestellt als
+Kapitel-Balkendiagramm (sortiert nach Häufigkeit) und als Tabelle mit Anteilen;
+nicht zuordenbare Codes werden in der Seitentitel-Zeile ausgewiesen.
 
 ---
 
