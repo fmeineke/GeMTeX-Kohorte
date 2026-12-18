@@ -18,9 +18,11 @@ __pycache__/
 # ---------------------------------------------------------------------------
 # Self-generated outputs (ausgabe/) — by `make clean`
 # ---------------------------------------------------------------------------
-ausgabe/ergebnis.json
-ausgabe/bericht.txt
-ausgabe/bericht.pdf
+ausgabe/**
+!ausgabe/.gitkeep
+
+# Windows NTFS alternate data streams (from copying files via WSL/SMB)
+*:Zone.Identifier
 
 # ---------------------------------------------------------------------------
 # Editor / OS

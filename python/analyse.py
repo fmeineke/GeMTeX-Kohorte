@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Optional
 import fhir_client
 import konzepte
 import statistik
+from fachabteilungen import mit_label as fachabteilung_mit_label
 import argparse
 
 DEFAULT_BASE = "https://hapi.fhir.org/baseR4"
@@ -510,7 +511,7 @@ def menschenlesbar(e: Dict[str, Any]) -> str:
     L.append("Fachabteilungen (Top 10 + übrige + keine Angabe):")
     fa = e["fachabteilungen"]
     for t in fa["top10"]:
-        L.append(f"  {t['code']:<20} {t['anzahl']}")
+        L.append(f"  {fachabteilung_mit_label(t['code']):<50} {t['anzahl']}")
     L.append(f"  {'[übrige]':<20} {fa['uebrige']}")
     L.append(f"  {'[keine Angabe]':<20} {fa['keine_angabe']}")
     L.append("")
@@ -540,9 +541,11 @@ def menschenlesbar(e: Dict[str, Any]) -> str:
     L.append("")
 
     dc = e["documentreference_category"]
-    L.append("DocumentReference.category – XDS-System:")
+    L.append("DocumentReference.category – XDS-classCode-System:")
     _dict_zeilen(L, dc["xds"])
-    L.append(f"category nicht definiert (Vorkommen): {dc['nicht_definiert']}")
+    L.append(f"category ohne Coding (Vorkommen): {dc['nicht_definiert']}")
+    L.append(f"category mit Coding, aber ohne erwartetes XDS-classCode-System "
+             f"(Vorkommen): {dc.get('ohne_erwartetes_system', 0)}")
     L.append("")
 
     nlps = e["nlp_processing_status"]

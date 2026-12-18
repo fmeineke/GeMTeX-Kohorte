@@ -25,7 +25,9 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 from datetime import date
 
-from konzepte import CS_KDL, CS_XDS, code_extrahieren_alle, nlp_processing_status_codes
+from konzepte import (CS_KDL, CS_XDS, code_extrahieren_alle,
+                      ist_xds_classcode, nlp_processing_status_codes)
+from fachabteilungen import label as fachabteilung_label
 
 
 # ---------------------------------------------------------------------------
@@ -175,10 +177,15 @@ def berechne(daten: Dict[str, Any]) -> Dict[str, Any]:
         if not hat_coding:
             docs_ohne_type += 1
 
-    # --- DocumentReference.category nach Systemen (analog zu type) ---------
-    # category kann ein einzelnes CodeableConcept ODER Liste sein
+    # --- DocumentReference.category nach Systemen --------------------------
+    # category (XDS classCode) kann ein einzelnes CodeableConcept ODER Liste
+    # sein. Gezählt werden Codings aus dem XDS-classCode-System; die Zähler
+    # 'nicht_definiert' (Element category fehlt oder ganz ohne coding) und
+    # 'ohne_erwartetes_system' (coding vorhanden, aber kein classCode-System)
+    # unterscheiden diese Fälle.
     xds_kategorie_zaehler: Dict[str, int] = {}
-    docs_ohne_category = 0
+    docs_ohne_category = 0        # Element category fehlt ODER ohne jegliches coding
+    docs_category_ohne_xds = 0    # coding vorhanden, aber keins aus dem classCode-System
     for doc in daten["dokumente"]:
         cats = doc.get("category")
         if cats is None:
@@ -187,16 +194,21 @@ def berechne(daten: Dict[str, Any]) -> Dict[str, Any]:
         if not isinstance(cats, list):
             cats = [cats]
         hat_coding = False
+        hat_classcode = False
         for c in cats:
             for system, code in code_extrahieren_alle(c):
                 if not code:
                     continue
-                if system == CS_XDS:
+                hat_coding = True
+                if ist_xds_classcode(system):
+                    hat_classcode = True
                     xds_kategorie_zaehler[code] = xds_kategorie_zaehler.get(code, 0) + 1
-                    hat_coding = True
-        # 'category nicht definiert' = kein einziges category.coding (analog zu type)
+        # 'category nicht definiert' = kein einziges category.coding
         if not hat_coding:
             docs_ohne_category += 1
+        # coding vorhanden, aber keins aus dem erwarteten XDS-classCode-System
+        elif not hat_classcode:
+            docs_category_ohne_xds += 1
 
     # --- NLP-Verarbeitungsstatus (MII-Extension am DocumentReference) -------
     # Codes je Dokument (MII-Code-System), ein Code zählt pro Dokument 1×.
@@ -242,7 +254,8 @@ def berechne(daten: Dict[str, Any]) -> Dict[str, Any]:
         "geschlechter": _sortiere_dict(geschlecht_zaehler),
         "alter": _reihenfolge(alter_zaehler, ALTER_GRUPPEN_REIHENFOLGE),
         "fachabteilungen": {
-            "top10": [{"code": k, "anzahl": v} for k, v in top10],
+            "top10": [{"code": k, "anzahl": v, "label": fachabteilung_label(k)}
+                      for k, v in top10],
             "uebrige": uebrige,
             "keine_angabe": keine_angabe,
         },
@@ -258,6 +271,7 @@ def berechne(daten: Dict[str, Any]) -> Dict[str, Any]:
         "documentreference_category": {
             "xds": _sortiere_dict(xds_kategorie_zaehler),
             "nicht_definiert": docs_ohne_category,
+            "ohne_erwartetes_system": docs_category_ohne_xds,
         },
         "nlp_processing_status": {
             "codes": _sortiere_dict(nlp_zaehler),

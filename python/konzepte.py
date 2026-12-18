@@ -25,6 +25,10 @@ CS_FA_ABTEILUNG_ERW = "http://fhir.de/CodeSystem/dkgev/Fachabteilungsschluessel-
 CS_ICD10GM = "http://fhir.de/CodeSystem/bfarm/icd-10-gm"
 CS_KDL = "http://dvmd.de/fhir/CodeSystem/kdl"
 CS_XDS = "http://ihe-d.de/CodeSystems/IHEXDStypeCode"
+# DocumentReference.category verwendet das XDS-classCode-System (nicht den
+# typeCode); in der Praxis kommen http/https- und www-Varianten vor, daher
+# toleranter Vergleich am letzten Pfadsegment (analog NLP-Status unten).
+CS_XDS_CLASSCODE = "http://ihe-d.de/CodeSystems/IHEXDSclassCode"
 
 # MII-Extension „NLP-Verarbeitungsstatus" (Modul Dokument; im Dokument-Profil
 # gesetzt, Must-Support). Kanonische URL lautet ohne „www."; in der Praxis kommen
@@ -79,6 +83,14 @@ def code_extrahieren_alle(cc: Any) -> List[Tuple[Optional[str], str]]:
         if code:
             out.append((coding.get("system"), str(code)))
     return out
+
+
+def ist_xds_classcode(system: Optional[str]) -> bool:
+    """True, wenn das System das XDS-classCode-CodeSystem ist (tolerant gegenüber
+    http/https-, www- und Slash-Varianten am letzten Pfadsegment)."""
+    if not system:
+        return False
+    return system.rstrip("/").lower().endswith("/ihexdsclasscode")
 
 
 def nlp_processing_status_codes(doc: Dict[str, Any]) -> List[str]:

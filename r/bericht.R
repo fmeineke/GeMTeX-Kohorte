@@ -26,6 +26,182 @@ suppressMessages({
 })
 
 # ---------------------------------------------------------------------------
+# Fachabteilungsschluessel — Codelabels
+# ---------------------------------------------------------------------------
+# Quelle: de.basisprofil.r4 1.5.0 (fhir.de):
+#   CodeSystem-Fachabteilungsschluessel(-erweitert).json
+# Die Labels werden als Klammerausdruck hinter dem Code angezeigt,
+# z. B. "2700 (Augenheilkunde)". Neuere ergebnis.json-Dateien liefern das
+# Label direkt im Feld fachabteilungen.top10[].label; diese eingebettete
+# Tabelle dient als Rückfallebene für ältere Ausgaben.
+FA_LABELS <- c(
+  "0100" = "Innere Medizin",
+  "0200" = "Geriatrie",
+  "0300" = "Kardiologie",
+  "0400" = "Nephrologie",
+  "0500" = "Hämatologie und internistische Onkologie",
+  "0600" = "Endokrinologie",
+  "0700" = "Gastroenterologie",
+  "0800" = "Pneumologie",
+  "0900" = "Rheumatologie",
+  "1000" = "Pädiatrie",
+  "1100" = "Kinderkardiologie",
+  "1200" = "Neonatologie",
+  "1300" = "Kinderchirurgie",
+  "1400" = "Lungen- und Bronchialheilkunde",
+  "1500" = "Allgemeine Chirurgie",
+  "1600" = "Unfallchirurgie",
+  "1700" = "Neurochirurgie",
+  "1800" = "Gefäßchirurgie",
+  "1900" = "Plastische Chirurgie",
+  "2000" = "Thoraxchirurgie",
+  "2100" = "Herzchirurgie",
+  "2200" = "Urologie",
+  "2300" = "Orthopädie",
+  "2400" = "Frauenheilkunde und Geburtshilfe",
+  "2500" = "Geburtshilfe",
+  "2600" = "Hals-, Nasen-, Ohrenheilkunde",
+  "2700" = "Augenheilkunde",
+  "2800" = "Neurologie",
+  "2900" = "Allgemeine Psychiatrie",
+  "3000" = "Kinder- und Jugendpsychiatrie",
+  "3100" = "Psychosomatik/Psychotherapie",
+  "3200" = "Nuklearmedizin",
+  "3300" = "Strahlenheilkunde",
+  "3400" = "Dermatologie",
+  "3500" = "Zahn- und Kieferheilkunde, Mund- und Kieferchirurgie",
+  "3600" = "Intensivmedizin",
+  "2316" = "Orthopädie und Unfallchirurgie",
+  "2425" = "Frauenheilkunde",
+  "3700" = "Sonstige Fachabteilung",
+  "0102" = "Innere Medizin/Schwerpunkt Geriatrie",
+  "0103" = "Innere Medizin/Schwerpunkt Kardiologie",
+  "0104" = "Innere Medizin/Schwerpunkt Nephrologie",
+  "0105" = "Innere Medizin/Schwerpunkt Hämatologie und internistische Onkologie",
+  "0106" = "Innere Medizin/Schwerpunkt Endokrinologie",
+  "0107" = "Innere Medizin/Schwerpunkt Gastroenterologie",
+  "0108" = "Innere Medizin/Schwerpunkt Pneumologie",
+  "0109" = "Innere Medizin/Schwerpunkt Rheumatologie",
+  "0114" = "Innere Medizin/Schwerpunkt Lungen- und Bronchialheilkunde",
+  "0150" = "Innere Medizin/Tumorforschung",
+  "0151" = "Innere Medizin/Schwerpunkt Coloproktologie",
+  "0152" = "Innere Medizin/Schwerpunkt Infektionskrankheiten",
+  "0153" = "Innere Medizin/Schwerpunkt Diabetes",
+  "0154" = "Innere Medizin/Schwerpunkt Naturheilkunde",
+  "0156" = "Innere Medizin/Schwerpunkt Schlaganfallpatienten",
+  "0224" = "Geriatrie/Schwerpunkt Frauenheilkunde",
+  "0260" = "Geriatrie/Tagesklinik (für teilstationäre Pflegesätze)",
+  "0261" = "Geriatrie/Nachtklinik (für teilstationäre Pflegesätze)",
+  "0410" = "Nephrologie/Schwerpunkt Pädiatrie",
+  "0436" = "Nephrologie/Intensivmedizin",
+  "0510" = "Hämatologie und internistische Onkologie/Schwerpunkt Pädiatrie",
+  "0524" = "Hämatologie und internistische Onkologie/Schwerpunkt Frauenheilkunde",
+  "0533" = "Hämatologie und internistische Onkologie/Schwerpunkt Strahlenheilkunde",
+  "0607" = "Endokrinologie/Schwerpunkt Gastroenterologie",
+  "0610" = "Endokrinologie/Schwerpunkt Pädiatrie",
+  "0706" = "Gastroenterologie/Schwerpunkt Endokrinologie",
+  "0710" = "Gastroenterologie/Schwerpunkt Pädiatrie",
+  "0910" = "Rheumatologie/Schwerpunkt Pädiatrie",
+  "1004" = "Pädiatrie/Schwerpunkt Nephrologie",
+  "1005" = "Pädiatrie/Schwerpunkt Hämatologie und internistische Onkologie",
+  "1006" = "Pädiatrie/Schwerpunkt Endokrinologie",
+  "1007" = "Pädiatrie/Schwerpunkt Gastroenterologie",
+  "1009" = "Pädiatrie/Schwerpunkt Rheumatologie",
+  "1011" = "Pädiatrie/Schwerpunkt Kinderkardiologie",
+  "1012" = "Pädiatrie/Schwerpunkt Neonatologie",
+  "1014" = "Pädiatrie/Schwerpunkt Lungen- und Bronchialheilkunde",
+  "1028" = "Pädiatrie/Schwerpunkt Kinderneurologie",
+  "1050" = "Pädiatrie/Schwerpunkt Perinatalmedizin",
+  "1051" = "Langzeitbereich Kinder",
+  "1136" = "Kinderkardiologie/Schwerpunkt Intensivmedizin",
+  "1410" = "Lungen- und Bronchialheilkunde/Schwerpunkt Pädiatrie",
+  "1513" = "Allgemeine Chirurgie/Schwerpunkt Kinderchirurgie",
+  "1516" = "Allgemeine Chirurgie/Schwerpunkt Unfallchirurgie",
+  "1518" = "Allgemeine Chirurgie/Schwerpunkt Gefäßchirurgie",
+  "1519" = "Allgemeine Chirurgie/Schwerpunkt Plastische Chirurgie",
+  "1520" = "Allgemeine Chirurgie/Schwerpunkt Thoraxchirurgie",
+  "1523" = "Chirurgie/Schwerpunkt Orthopädie",
+  "1536" = paste0("Allgemeine Chirurgie/Intensivmedizin (§ 13 Abs. 2 Satz 3, 2. Halbs. ",
+                  "BPflV in der am 31.12.2003 geltenden Fassung)"),
+  "1550" = "Allgemeine Chirurgie/Schwerpunkt Abdominal- und Gefäßchirurgie",
+  "1551" = "Allgemeine Chirurgie/Schwerpunkt Handchirurgie",
+  "2021" = "Thoraxchirurgie/Schwerpunkt Herzchirurgie",
+  "2036" = "Thoraxchirurgie/Intensivmedizin",
+  "2050" = "Thoraxchirurgie/Schwerpunkt Herzchirurgie Intensivmedizin",
+  "2118" = "Herzchirurgie/Schwerpunkt Gefäßchirurgie",
+  "2120" = "Herzchirurgie/Schwerpunkt Thoraxchirurgie",
+  "2136" = paste0("Herzchirurgie/Intensivmedizin (§ 13 Abs. 2 Satz 3 2. Halbsatz ",
+                  "BPflV in der am 31.12.2003 geltenden Fassung)"),
+  "2150" = "Herzchirurgie/Schwerpunkt Thoraxchirurgie Intensivmedizin",
+  "2309" = "Orthopädie/Schwerpunkt Rheumatologie",
+  "2315" = "Orthopädie/Schwerpunkt Chirurgie",
+  "2402" = "Frauenheilkunde/Schwerpunkt Geriatrie",
+  "2405" = "Frauenheilkunde/Schwerpunkt Hämatologie und internistische Onkologie",
+  "2406" = "Frauenheilkunde/Schwerpunkt Endokrinologie",
+  "2810" = "Neurologie/Schwerpunkt Pädiatrie",
+  "2851" = "Neurologie/Schwerpunkt Gerontologie",
+  "2852" = "Neurologie/Schwerpunkt Neurologische Frührehabilitation",
+  "2856" = "Neurologie/Schwerpunkt Schlaganfallpatienten",
+  "2928" = "Allgemeine Psychiatrie/Schwerpunkt Neurologie",
+  "2930" = "Allgemeine Psychiatrie/Schwerpunkt Kinder- und Jugendpsychiatrie",
+  "2931" = "Allgemeine Psychiatrie/Schwerpunkt Psychosomatik/Psychotherapie",
+  "2950" = "Allgemeine Psychiatrie/Schwerpunkt Suchtbehandlung",
+  "2951" = "Allgemeine Psychiatrie/Schwerpunkt Gerontopsychiatrie",
+  "2952" = "Allgemeine Psychiatrie/Schwerpunkt Forensische Behandlung",
+  "2953" = "Allgemeine Psychiatrie/Schwerpunkt Suchtbehandlung, Tagesklinik",
+  "2954" = "Allgemeine Psychiatrie/Schwerpunkt Suchtbehandlung, Nachtklinik",
+  "2955" = "Allgemeine Psychiatrie/Schwerpunkt Gerontopsychiatrie, Tagesklinik",
+  "2956" = "Allgemeine Psychiatrie/Schwerpunkt Gerontopsychiatrie, Nachtklinik",
+  "2960" = "Allgemeine Psychiatrie/Tagesklinik (für teilstationäre Pflegesätze)",
+  "2961" = "Allgemeine Psychiatrie/Nachtklinik (für teilstationäre Pflegesätze)",
+  "3060" = "Kinder- und Jugendpsychiatrie/Tagesklinik (für teilstationäre Pflegesätze)",
+  "3061" = "Kinder- und Jugendpsychiatrie/Nachtklinik (für teilstationäre Pflegesätze)",
+  "3110" = "Psychosomatik/Psychotherapie/Schwerpunkt Kinder- und Jugendpsychosomatik",
+  "3160" = "Psychosomatik/Psychotherapie/Tagesklinik (für teilstationäre Pflegesätze)",
+  "3161" = "Psychosomatik/Psychotherapie/Nachtklinik (für teilstationäre Pflegesätze)",
+  "3233" = "Nuklearmedizin/Schwerpunkt Strahlenheilkunde",
+  "3305" = "Strahlenheilkunde/Schwerpunkt Hämatologie und internistische Onkologie",
+  "3350" = "Strahlenheilkunde/Schwerpunkt Radiologie",
+  "3460" = "Dermatologie/Tagesklinik (für teilstationäre Pflegesätze)",
+  "3601" = "Intensivmedizin/Schwerpunkt Innere Medizin",
+  "3603" = "Intensivmedizin/Schwerpunkt Kardiologie",
+  "3610" = "Intensivmedizin/Schwerpunkt Pädiatrie",
+  "3617" = "Intensivmedizin/Schwerpunkt Neurochirurgie",
+  "3618" = "Intensivmedizin/Schwerpunkt Chirurgie",
+  "3621" = "Intensivmedizin/Herzchirurgie",
+  "3622" = "Intensivmedizin/Schwerpunkt Urologie",
+  "3624" = "Intensivmedizin/Schwerpunkt Frauenheilkunde und Geburtshilfe",
+  "3626" = "Intensivmedizin/Schwerpunkt Hals-, Nasen-, Ohrenheilkunde",
+  "3628" = "Intensivmedizin/Schwerpunkt Neurologie",
+  "3650" = "Operative Intensivmedizin/Schwerpunkt Chirurgie",
+  "3651" = "Intensivmedizin/Thorax-Herzchirurgie",
+  "3652" = "Intensivmedizin/Herz-Thoraxchirurgie",
+  "3750" = "Angiologie",
+  "3751" = "Radiologie",
+  "3752" = "Palliativmedizin",
+  "3753" = "Schmerztherapie",
+  "3754" = "Heiltherapeutische Abteilung",
+  "3755" = "Wirbelsäulenchirurgie",
+  "3756" = "Suchtmedizin",
+  "3757" = "Visceralchirurgie",
+  "3758" = "Weaningeinheit"
+)
+
+# Label-Handling: JSON-Label (falls vorhanden) hat Vorrang, sonst FA_LABELS;
+# unbekannte Codes bleiben ohne Label.
+fa_label <- function(code, labels = NULL) {
+  code <- as.character(code)
+  lbl <- NA_character_
+  if (!is.null(labels) && code %in% names(labels)) {
+    lbl <- unname(labels[code])
+  } else if (code %in% names(FA_LABELS)) {
+    lbl <- unname(FA_LABELS[code])
+  }
+  if (is.na(lbl) || !nzchar(lbl)) return(code)
+  sprintf("%s (%s)", code, lbl)
+}
+
+# ---------------------------------------------------------------------------
 # Argumente / Pfade
 # ---------------------------------------------------------------------------
 args <- commandArgs(trailingOnly = TRUE)
@@ -216,6 +392,71 @@ table_theme <- function() {
 }
 
 # ---------------------------------------------------------------------------
+# ICD-10-GM — Kapitel der Klassifikation
+# ---------------------------------------------------------------------------
+# Die 22 Kapitel der ICD-10-GM gemäß https://www.icd-code.de/icd/code/ICD-10-GM.html .
+# Die in ergebnis.json gezählten 3-Steller werden auf diese Kapitel aggregiert.
+ICD_KAPITEL <- data.frame(
+  kapitel = c("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI",
+              "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX",
+              "XXI", "XXII"),
+  bereich = c("A00-B99", "C00-D48", "D50-D89", "E00-E90", "F00-F99", "G00-G99",
+              "H00-H59", "H60-H95", "I00-I99", "J00-J99", "K00-K93", "L00-L99",
+              "M00-M99", "N00-N99", "O00-O99", "P00-P96", "Q00-Q99", "R00-R99",
+              "S00-T98", "V00-Y99", "Z00-Z99", "U00-U99"),
+  titel = c(
+    "Bestimmte infektiöse und parasitäre Krankheiten",
+    "Neubildungen",
+    paste("Krankheiten des Blutes und der blutbildenden Organe sowie bestimmte",
+          "Störungen mit Beteiligung des Immunsystems"),
+    "Endokrine, Ernährungs- und Stoffwechselkrankheiten",
+    "Psychische und Verhaltensstörungen",
+    "Krankheiten des Nervensystems",
+    "Krankheiten des Auges und der Augenanhangsgebilde",
+    "Krankheiten des Ohres und des Warzenfortsatzes",
+    "Krankheiten des Kreislaufsystems",
+    "Krankheiten des Atmungssystems",
+    "Krankheiten des Verdauungssystems",
+    "Krankheiten der Haut und der Unterhaut",
+    "Krankheiten des Muskel-Skelett-Systems und des Bindegewebes",
+    "Krankheiten des Urogenitalsystems",
+    "Schwangerschaft, Geburt und Wochenbett",
+    paste("Bestimmte Zustände, die ihren Ursprung in der Perinatalperiode haben"),
+    "Angeborene Fehlbildungen, Deformitäten und Chromosomenanomalien",
+    paste("Symptome und abnorme klinische und Laborbefunde, die anderenorts",
+          "nicht klassifiziert sind"),
+    paste("Verletzungen, Vergiftungen und bestimmte andere Folgen",
+          "äußerer Ursachen"),
+    "Äußere Ursachen von Morbidität und Mortalität",
+    paste("Faktoren, die den Gesundheitszustand beeinflussen und zur",
+          "Inanspruchnahme des Gesundheitswesens führen"),
+    "Schlüsselnummern für besondere Zwecke"
+  ),
+  stringsAsFactors = FALSE
+)
+
+# Index des ICD-10-GM-Kapitels (1..22) für einen 3-Steller-Code; NA, falls der
+# Code nicht zuzuordnen ist (z. B. unbekanntes Präfix).
+icd_kapitel_index <- function(code) {
+  letter <- substr(code, 1, 1)
+  num <- suppressWarnings(as.numeric(substr(code, 2, 3)))
+  if (is.na(num) || !nzchar(letter)) return(NA_integer_)
+  switch(letter,
+    "A" = 1L, "B" = 1L,
+    "C" = 2L, "D" = if (num <= 48) 2L else 3L,
+    "E" = 4L, "F" = 5L, "G" = 6L,
+    "H" = if (num <= 59) 7L else 8L,
+    "I" = 9L, "J" = 10L, "K" = 11L, "L" = 12L, "M" = 13L, "N" = 14L,
+    "O" = 15L, "P" = 16L, "Q" = 17L, "R" = 18L, "S" = 19L, "T" = 19L,
+    "U" = 22L, "V" = 20L, "W" = 20L, "X" = 20L, "Y" = 20L, "Z" = 21L,
+    NA_integer_)
+}
+
+wrap_text <- function(s, width = 42) {
+  vapply(s, function(x) paste(strwrap(x, width = width), collapse = "\n"), "")
+}
+
+# ---------------------------------------------------------------------------
 # PDF öffnen
 # ---------------------------------------------------------------------------
 dir.create(dirname(pdf_out), showWarnings = FALSE, recursive = TRUE)
@@ -261,21 +502,32 @@ if (nrow(df_a) > 0) {
 }
 
 # ---- Fachabteilungen ------------------------------------------------------
+# Anzeige mit Codelabel (Klammerausdruck), z. B. "2700 (Augenheilkunde)".
 fa <- e$fachabteilungen
 if (length(fa$top10) > 0) {
+  fa_labels <- NULL
   if (is.data.frame(fa$top10)) {
     codes_t10 <- as.character(fa$top10$code)
     anz_t10   <- as.numeric(fa$top10$anzahl)
+    if ("label" %in% names(fa$top10)) {
+      fa_labels <- setNames(as.character(fa$top10$label), codes_t10)
+    }
   } else {
     codes_t10 <- vapply(fa$top10, function(x) x$code, "")
     anz_t10   <- vapply(fa$top10, function(x) as.numeric(x$anzahl), 0)
   }
+  platzhalter <- c("Other departments", "No information")
+  kategorien  <- vapply(c(codes_t10, platzhalter), function(k) {
+    if (k %in% platzhalter) k else fa_label(k, fa_labels)
+  }, "")
   df_fa <- data.frame(
-    Kategorie = c(codes_t10, "Other departments", "No information"),
+    Kategorie = kategorien,
     Anzahl    = c(anz_t10, fa$uebrige, fa$keine_angabe),
     stringsAsFactors = FALSE
   )
-  plot_one(bar_plot(df_fa, "Departments", xlab = "Department code", ylab = "Cases"),
+  # Horizontale Balken wegen der langen Labels
+  plot_one(bar_plot(df_fa, "Departments", vertical = FALSE,
+                    xlab = "Department code (label)", ylab = "Cases"),
            "Departments (Top 10 + Other + No information)")
 }
 
@@ -302,9 +554,52 @@ if (nrow(df_lz) > 0) {
 
 df_icd <- named_df(e$icd)
 if (nrow(df_icd) > 0) {
-  plot_one(bar_plot(df_icd, "ICD-10 (first 3 digits, per case/diagnosis instance)",
-                    xlab = "ICD-10 code prefix", ylab = "Count"),
-           "ICD-10 (first 3 digits)")
+  # ICD-10-GM 3-Steller auf die 22 Kapitel aggregieren
+  idx <- vapply(df_icd$Kategorie, icd_kapitel_index, integer(1))
+  ok  <- !is.na(idx)
+  n_zugeordnet <- sum(df_icd$Anzahl[ok])
+  n_offen      <- sum(df_icd$Anzahl[!ok])
+
+  kap <- ICD_KAPITEL
+  kap$Anzahl <- 0
+  if (any(ok)) {
+    agg <- aggregate(Anzahl ~ idx, data = data.frame(
+      idx = idx[ok], Anzahl = df_icd$Anzahl[ok]), FUN = sum)
+    kap$Anzahl[agg$idx] <- agg$Anzahl
+  }
+  kap <- kap[kap$Anzahl > 0, , drop = FALSE]
+  kap <- kap[order(-kap$Anzahl), , drop = FALSE]
+  kap$Label <- sprintf("%s · %s\n(%s)", kap$kapitel, wrap_text(kap$titel), kap$bereich)
+
+  # Kapitel-Balkendiagramm (horizontal, sortiert nach Häufigkeit)
+  p_icd <- ggplot(kap, aes(x = Label, y = Anzahl)) +
+    geom_col(fill = BAR_FILL, width = 0.7, colour = "black", linewidth = 0.2) +
+    coord_flip() +
+    geom_text(aes(label = Anzahl), hjust = -0.2, size = 3, colour = "black") +
+    scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
+    labs(title = "ICD-10-GM chapters (aggregated from 3-character codes)",
+         x = NULL, y = "Count") +
+    theme_journal()
+  plot_one(p_icd, sprintf("ICD-10-GM chapters (3-character codes, %d instances%s)",
+                          n_zugeordnet,
+                          ifelse(n_offen > 0, sprintf(", %d unmapped", n_offen), "")))
+
+  # Kapitel-Tabelle mit Anteilen
+  tab <- data.frame(
+    Chapter   = kap$kapitel,
+    Range     = kap$bereich,
+    Title     = kap$titel,
+    Count     = kap$Anzahl,
+    Share     = sprintf("%.1f%%", 100 * kap$Anzahl / max(sum(kap$Anzahl), 1)),
+    stringsAsFactors = FALSE, check.names = FALSE
+  )
+  tt <- table_theme()
+  tt$core$fg_params$fontsize  <- 8
+  tt$colhead$fg_params$fontsize <- 9
+  gridExtra::grid.arrange(
+    gridExtra::tableGrob(tab, rows = NULL, theme = tt),
+    top = grid::textGrob("ICD-10-GM chapters — table",
+                         gp = grid::gpar(fontsize = 14, fontface = "bold")))
 }
 
 # ---- DocumentReference.type (KDL / XDS) -----------------------------------
@@ -315,9 +610,20 @@ arrange_plots(list(
 ), sprintf("DocumentReference.type – KDL / XDS\n(type not defined: %d)", dt$nicht_definiert))
 
 # ---- DocumentReference.category (XDS) -------------------------------------
+# Seite immer zeigen — auch ohne gefundene Codes (Hinweis statt leerer Seite).
 dc <- e$documentreference_category
-plot_one(bar_plot(named_df(dc$xds), "XDS system", xlab = "XDS category code", ylab = "Count"),
-         sprintf("DocumentReference.category – XDS\n(category not defined: %d)", dc$nicht_definiert))
+if (is.null(dc)) dc <- list(xds = NULL, nicht_definiert = NULL)
+cat_title <- sprintf("DocumentReference.category – XDS classCode\n(category without coding: %d, coding without expected classCode system: %d)",
+                     ifelse(is.null(dc$nicht_definiert), 0, dc$nicht_definiert),
+                     ifelse(is.null(dc$ohne_erwartetes_system), 0, dc$ohne_erwartetes_system))
+p_cat <- bar_plot(named_df(dc$xds), "XDS system", xlab = "XDS category code", ylab = "Count")
+if (is.null(p_cat)) {
+  new_page(cat_title)
+  grid::grid.text("No category codes found (empty XDS classCode data)",
+                  x = 0.5, y = 0.5, gp = grid::gpar(fontsize = 12, colour = "grey30"))
+} else {
+  plot_one(p_cat, cat_title)
+}
 
 # ---- DocumentReference NLP-Verarbeitungsstatus (MII-Extension) -------------
 nlps <- e$nlp_processing_status
